@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 終極猜謎挑戰 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .nba-gradient {
+            background: linear-gradient(135deg, #1d4ed8 0%, #b91c1c 100%);
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateX(8px);
+            background-color: rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+        }
+
+        .correct {
+            background-color: #059669 !important;
+            border-color: #10b981 !important;
+            color: white !important;
+        }
+
+        .wrong {
+            background-color: #dc2626 !important;
+            border-color: #ef4444 !important;
+            color: white !important;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-slide {
+            animation: slideIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-2xl">
+        <!-- 開始畫面 -->
+        <div id="start-screen" class="text-center animate-slide">
+            <div class="mb-8">
+                <h1 class="text-5xl font-extrabold mb-4 tracking-tight nba-gradient bg-clip-text text-transparent">NBA QUIZ</h1>
+                <p class="text-slate-400 text-xl">測試你的籃球 IQ，挑戰名人堂等級！</p>
+            </div>
+            <button onclick="startGame()" class="nba-gradient px-12 py-4 rounded-full text-xl font-bold hover:scale-105 transition-transform shadow-lg shadow-blue-500/20">
+                開始比賽
+            </button>
+        </div>
+
+        <!-- 遊戲主體 -->
+        <div id="quiz-screen" class="hidden card rounded-3xl p-6 md:p-10 shadow-2xl animate-slide">
+            <div class="flex justify-between items-center mb-8">
+                <span id="progress-text" class="text-blue-400 font-bold tracking-widest uppercase text-sm">第 1 / 10 題</span>
+                <span id="score-display" class="bg-slate-800 px-4 py-1 rounded-full text-yellow-500 font-bold border border-yellow-500/30">得分: 0</span>
+            </div>
+
+            <div id="question-container">
+                <h2 id="question-text" class="text-2xl font-bold mb-8 leading-tight">載入中...</h2>
+                <div id="options-grid" class="grid grid-cols-1 gap-4">
+                    <!-- 選項將動態插入 -->
+                </div>
+            </div>
+
+            <!-- 解析面板 -->
+            <div id="explanation-box" class="hidden mt-8 p-4 rounded-xl bg-slate-800/50 border-l-4 border-blue-500">
+                <p id="explanation-text" class="text-slate-300 italic"></p>
+                <button onclick="nextQuestion()" class="mt-4 w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition-colors">
+                    下一題
+                </button>
+            </div>
+        </div>
+
+        <!-- 結算畫面 -->
+        <div id="result-screen" class="hidden text-center animate-slide">
+            <h2 class="text-4xl font-bold mb-4">賽季結束！</h2>
+            <div class="card rounded-3xl p-10 mb-8">
+                <p class="text-slate-400 mb-2">最終得分</p>
+                <div id="final-score" class="text-7xl font-black text-yellow-500 mb-6">0</div>
+                <p id="rank-text" class="text-2xl font-bold text-blue-400 mb-4"></p>
+                <p id="summary-text" class="text-slate-300"></p>
+            </div>
+            <button onclick="location.reload()" class="bg-slate-700 px-8 py-3 rounded-full hover:bg-slate-600 transition-colors">
+                再玩一次
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "「字母哥」 (The Greek Freak) 是指哪位球員？",
+                options: ["Luka Doncic", "Nikola Jokic", "Giannis Antetokounmpo", "Joel Embiid"],
+                answer: 2,
+                explanation: "揚尼斯·安戴托昆波因為姓氏長度高達 13 個字母而被暱稱為字母哥。"
+            },
+            {
+                question: "Emoji 挑戰：誰是這組圖示代表的球員？ 👑 🦁 🏀",
+                options: ["Stephen Curry", "LeBron James", "Kevin Durant", "Kobe Bryant"],
+                answer: 1,
+                explanation: "「國王」與「獅子」是詹姆斯的象徵性標誌。"
+            },
+            {
+                question: "誰是 NBA 歷史得分榜的第一名 (截至 2025)？",
+                options: ["Michael Jordan", "Kareem Abdul-Jabbar", "LeBron James", "Karl Malone"],
+                answer: 2,
+                explanation: "LeBron James 在 2023 年超越了賈霸，正式登頂歷史得分王。"
+            },
+            {
+                question: "誰曾在 1962 年的單場比賽中瘋狂砍下 100 分？",
+                options: ["Wilt Chamberlain", "Kobe Bryant", "David Thompson", "Elgin Baylor"],
+                answer: 0,
+                explanation: "這是張伯倫在對陣尼克隊時創下的神級紀錄。"
+            },
+            {
+                question: "哪支球隊創下了 NBA 史上最長的 33 連勝紀錄？",
+                options: ["波士頓塞爾提克", "芝加哥公牛", "金州勇士", "洛杉磯湖人"],
+                answer: 3,
+                explanation: "1971-72 賽季的湖人隊創下了這項難以撼動的紀錄。"
+            },
+            {
+                question: "Emoji 挑戰：誰是這組圖示代表的球員？ 👨‍🍳 🔥 💦",
+                options: ["Klay Thompson", "Damian Lillard", "Stephen Curry", "James Harden"],
+                answer: 2,
+                explanation: "「Chef Curry」指他在球場上隨心所欲地烹飪對手（投射三分）。"
+            },
+            {
+                question: "目前 NBA 唯一一位「全票通過」獲得年度 MVP 的球員是？",
+                options: ["Michael Jordan", "Stephen Curry", "Shaquille O'Neal", "LeBron James"],
+                answer: 1,
+                explanation: "Curry 在 2015-16 賽季以全票 131 張第一順位票獲選 MVP。"
+            },
+            {
+                question: "2024 年 NBA 總冠軍是由哪支球隊獲得的？",
+                options: ["丹佛金塊", "達拉斯獨行俠", "波士頓塞爾提克", "金州勇士"],
+                answer: 2,
+                explanation: "塞爾提克在 2024 年奪得隊史第 18 冠，超越湖人獨居史上第一。"
+            },
+            {
+                question: "NBA 的官方 Logo 剪影是以哪位傳奇球星為原型？",
+                options: ["Bill Russell", "Jerry West", "Magic Johnson", "Larry Bird"],
+                answer: 1,
+                explanation: "該標誌由 Alan Siegel 設計，原型就是「Logo Man」Jerry West。"
+            },
+            {
+                question: "NBA 的「三分線」是從哪一個球季開始正式引入的？",
+                options: ["1969-70", "1979-80", "1984-85", "1990-91"],
+                answer: 1,
+                explanation: "1979-80 球季起 NBA 正式採納三分球，這也是 Magic Johnson 與 Larry Bird 的新秀年。"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const data = quizData[currentQuestion];
+            document.getElementById('progress-text').innerText = `第 ${currentQuestion + 1} / ${quizData.length} 題`;
+            document.getElementById('question-text').innerText = data.question;
+            
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 rounded-xl border border-slate-700 bg-slate-800/40 font-medium hover:border-blue-500';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(idx, btn);
+                optionsGrid.appendChild(btn);
+            });
+
+            document.getElementById('explanation-box').classList.add('hidden');
+            answered = false;
+        }
+
+        function checkAnswer(idx, btn) {
+            if (answered) return;
+            answered = true;
+
+            const data = quizData[currentQuestion];
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            if (idx === data.answer) {
+                btn.classList.add('correct');
+                score += 10;
+                document.getElementById('score-display').innerText = `得分: ${score}`;
+            } else {
+                btn.classList.add('wrong');
+                buttons[data.answer].classList.add('correct');
+            }
+
+            buttons.forEach(b => b.disabled = true);
+            
+            document.getElementById('explanation-text').innerText = data.explanation;
+            document.getElementById('explanation-box').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            
+            let rank = "";
+            let summary = "";
+            
+            if (score >= 90) {
+                rank = "名人堂球星 (Hall of Fame)";
+                summary = "你對 NBA 的了解簡直驚人！你就是行走的百科全書。";
+            } else if (score >= 70) {
+                rank = "全明星球員 (All-Star)";
+                summary = "表現非常出色！你具備深厚的籃球知識儲備。";
+            } else if (score >= 50) {
+                rank = "先發球員 (Starter)";
+                summary = "相當不錯，看來你平時非常關注比賽。";
+            } else {
+                rank = "飲水機守護者 (Role Player)";
+                summary = "再接再厲！多看幾場比賽，你一定會變強。";
+            }
+            
+            document.getElementById('rank-text').innerText = rank;
+            document.getElementById('summary-text').innerText = summary;
+        }
+    </script>
+</body>
+</html>
